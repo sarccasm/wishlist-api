@@ -1,0 +1,128 @@
+{
+  "apiVersion": "apps/v1",
+  "kind": "StatefulSet",
+  "metadata": {
+    "name": "postgres",
+    "labels": {
+      "app": "wishlist",
+      "component": "postgres"
+    }
+  },
+  "spec": {
+    "serviceName": "postgres",
+    "replicas": 1,
+    "selector": {
+      "matchLabels": {
+        "app": "wishlist",
+        "component": "postgres"
+      }
+    },
+    "template": {
+      "metadata": {
+        "labels": {
+          "app": "wishlist",
+          "component": "postgres"
+        }
+      },
+      "spec": {
+        "containers": [
+          {
+            "name": "postgres",
+            "image": "postgres:16-alpine",
+            "ports": [
+              {
+                "containerPort": 5432
+              }
+            ],
+            "env": [
+              {
+                "name": "POSTGRES_USER",
+                "value": "wishlist"
+              },
+              {
+                "name": "POSTGRES_DB",
+                "value": "wishlist"
+              },
+              {
+                "name": "POSTGRES_PASSWORD",
+                "valueFrom": {
+                  "secretKeyRef": {
+                    "name": "wishlist-secrets",
+                    "key": "DB_PASSWORD"
+                  }
+                }
+              }
+            ],
+            "readinessProbe": {
+              "exec": {
+                "command": [
+                  "pg_isready",
+                  "-U",
+                  "wishlist",
+                  "-d",
+                  "wishlist"
+                ]
+              },
+              "timeoutSeconds": 4,
+              "periodSeconds": 5
+            },
+            "resources": {
+              "requests": {
+                "cpu": "150m",
+                "memory": "96Mi"
+              },
+              "limits": {
+                "cpu": "1",
+                "memory": "384Mi"
+              }
+            },
+            "volumeMounts": [
+              {
+                "name": "data",
+                "mountPath": "/var/lib/postgresql/data"
+              }
+            ]
+          }
+        ],
+        "affinity": {
+          "nodeAffinity": {
+            "requiredDuringSchedulingIgnoredDuringExecution": {
+              "nodeSelectorTerms": [
+                {
+                  "matchExpressions": [
+                    {
+                      "key": "kubernetes.io/hostname",
+                      "operator": "In",
+                      "values": [
+                        "k3d-wishlist-agent-0",
+                        "k3d-wishlist-agent-1"
+                      ]
+                    }
+                  ]
+                }
+              ]
+            }
+          }
+        }
+      }
+    },
+    "volumeClaimTemplates": [
+      {
+        "metadata": {
+          "name": "data"
+        },
+        "spec": {
+          "accessModes": [
+            "ReadWriteOnce"
+          ],
+          "storageClassName": "local-path",
+          "resources": {
+            "requests": {
+              "storage": "1Gi"
+            }
+          }
+        }
+      }
+    ]
+  }
+}

@@ -1,0 +1,60 @@
+{
+  "apiVersion": "apps/v1",
+  "kind": "Deployment",
+  "metadata": {
+    "name": "redis",
+    "labels": {
+      "app": "wishlist",
+      "component": "redis"
+    }
+  },
+  "spec": {
+    "selector": {
+      "matchLabels": {
+        "app": "wishlist",
+        "component": "redis"
+      }
+    },
+    "template": {
+      "metadata": {
+        "labels": {
+          "app": "wishlist",
+          "component": "redis"
+        }
+      },
+      "spec": {
+        "containers": [
+          {
+            "name": "redis",
+            "image": "redis:7-alpine",
+            "ports": [
+              {
+                "containerPort": 6379
+              }
+            ],
+            "resources": {
+              "requests": {
+                "cpu": "25m",
+                "memory": "24Mi"
+              },
+              "limits": {
+                "cpu": "250m",
+                "memory": "96Mi"
+              }
+            },
+            "readinessProbe": {
+              "exec": {
+                "command": [
+                  "redis-cli",
+                  "ping"
+                ]
+              },
+              "timeoutSeconds": 4,
+              "periodSeconds": 5
+            }
+          }
+        ]
+      }
+    }
+  }
+}

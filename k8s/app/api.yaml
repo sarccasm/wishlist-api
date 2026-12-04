@@ -1,0 +1,109 @@
+{
+  "apiVersion": "apps/v1",
+  "kind": "Deployment",
+  "metadata": {
+    "name": "api",
+    "labels": {
+      "app": "wishlist",
+      "component": "api"
+    }
+  },
+  "spec": {
+    "selector": {
+      "matchLabels": {
+        "app": "wishlist",
+        "component": "api"
+      }
+    },
+    "template": {
+      "metadata": {
+        "labels": {
+          "app": "wishlist",
+          "component": "api"
+        }
+      },
+      "spec": {
+        "containers": [
+          {
+            "name": "api",
+            "image": "ghcr.io/sarccasm/wishlist-api",
+            "ports": [
+              {
+                "containerPort": 8000
+              }
+            ],
+            "envFrom": [
+              {
+                "configMapRef": {
+                  "name": "wishlist-config"
+                }
+              }
+            ],
+            "env": [
+              {
+                "name": "DB_PASSWORD",
+                "valueFrom": {
+                  "secretKeyRef": {
+                    "name": "wishlist-secrets",
+                    "key": "DB_PASSWORD"
+                  }
+                }
+              },
+              {
+                "name": "SECRET_KEY",
+                "valueFrom": {
+                  "secretKeyRef": {
+                    "name": "wishlist-secrets",
+                    "key": "SECRET_KEY"
+                  }
+                }
+              },
+              {
+                "name": "PGCONNECT_TIMEOUT",
+                "value": "3"
+              }
+            ],
+            "livenessProbe": {
+              "httpGet": {
+                "path": "/openapi.json",
+                "port": 8000
+              },
+              "timeoutSeconds": 3,
+              "periodSeconds": 10
+            },
+            "readinessProbe": {
+              "exec": {
+                "command": [
+                  "python",
+                  "-c",
+                  "from database import engine; from sqlalchemy import text; connection = engine.connect(); connection.execute(text('SELECT 1')); connection.close()"
+                ]
+              },
+              "timeoutSeconds": 4,
+              "periodSeconds": 5
+            },
+            "resources": {
+              "requests": {
+                "cpu": "400m",
+                "memory": "96Mi"
+              },
+              "limits": {
+                "cpu": "1",
+                "memory": "192Mi"
+              }
+            }
+          }
+        ]
+      }
+    },
+    "replicas": 2,
+    "strategy": {
+      "type": "RollingUpdate",
+      "rollingUpdate": {
+        "maxSurge": 1,
+        "maxUnavailable": 0
+      }
+    },
+    "minReadySeconds": 5
+  }
+}

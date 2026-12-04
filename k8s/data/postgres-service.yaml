@@ -1,0 +1,24 @@
+{
+  "apiVersion": "v1",
+  "kind": "Service",
+  "metadata": {
+    "name": "postgres",
+    "labels": {
+      "app": "wishlist",
+      "component": "postgres"
+    }
+  },
+  "spec": {
+    "selector": {
+      "app": "wishlist",
+      "component": "postgres"
+    },
+    "ports": [
+      {
+        "port": 5432,
+        "targetPort": 5432
+      }
+    ],
+    "clusterIP": "None"
+  }
+}
