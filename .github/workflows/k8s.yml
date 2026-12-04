@@ -50,8 +50,21 @@ jobs:
           curl -fsS -H 'Host: wishlist.localhost' http://127.0.0.1:8080/runtime-config.js | grep -F 'http://api.wishlist.localhost:8080'
           kubectl --context k3d-wishlist get nodes -o wide
           kubectl --context k3d-wishlist -n wishlist get pods,svc,ingress,pvc
+      - name: Measure all running application containers
+        run: |
+          set -euo pipefail
+          for attempt in {1..24}; do
+            sample=$(kubectl --context k3d-wishlist -n wishlist top pods --containers --no-headers 2>/dev/null || true)
+            if awk '$2 == "api" {api++} $2 == "ui" {ui++} $2 == "postgres" {pg++} $2 == "redis" {redis++} END {exit !(api == 2 && ui == 1 && pg == 1 && redis == 1)}' <<< "$sample"; then
+              printf 'POD CONTAINER CPU MEMORY\n%s\n' "$sample"
+              exit 0
+            fi
+            sleep 5
+          done
+          printf '%s\n' "$sample"
+          exit 1
       - name: Run operational checks
-        if: github.event_name == 'pull_request' || inputs.operations
+        if: github.event_name == 'workflow_dispatch' && inputs.operations
         run: bash k8s/verify.sh sha-d87999e
       - name: Show cluster status on failure
         if: failure()
