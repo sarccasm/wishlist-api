@@ -1,0 +1,73 @@
+{
+  "apiVersion": "batch/v1",
+  "kind": "Job",
+  "metadata": {
+    "name": "wishlist-migrate",
+    "labels": {
+      "app": "wishlist",
+      "component": "wishlist-migrate"
+    }
+  },
+  "spec": {
+    "ttlSecondsAfterFinished": 3600,
+    "backoffLimit": 0,
+    "activeDeadlineSeconds": 180,
+    "template": {
+      "spec": {
+        "restartPolicy": "Never",
+        "containers": [
+          {
+            "name": "migrate",
+            "image": "ghcr.io/sarccasm/wishlist-api",
+            "command": [
+              "alembic",
+              "upgrade",
+              "head"
+            ],
+            "envFrom": [
+              {
+                "configMapRef": {
+                  "name": "wishlist-config"
+                }
+              }
+            ],
+            "env": [
+              {
+                "name": "DB_PASSWORD",
+                "valueFrom": {
+                  "secretKeyRef": {
+                    "name": "wishlist-secrets",
+                    "key": "DB_PASSWORD"
+                  }
+                }
+              },
+              {
+                "name": "SECRET_KEY",
+                "valueFrom": {
+                  "secretKeyRef": {
+                    "name": "wishlist-secrets",
+                    "key": "SECRET_KEY"
+                  }
+                }
+              },
+              {
+                "name": "PGCONNECT_TIMEOUT",
+                "value": "3"
+              }
+            ],
+            "resources": {
+              "requests": {
+                "cpu": "100m",
+                "memory": "96Mi"
+              },
+              "limits": {
+                "cpu": "1",
+                "memory": "384Mi"
+              }
+            }
+          }
+        ]
+      }
+    }
+  }
+}
