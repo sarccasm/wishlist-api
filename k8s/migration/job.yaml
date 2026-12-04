@@ -18,7 +18,7 @@
         "containers": [
           {
             "name": "migrate",
-            "image": "ghcr.io/sarccasm/wishlist-api",
+            "image": "ghcr.io/sarccasm/wishlist-api:sha-ab9f946",
             "command": [
               "alembic",
               "upgrade",

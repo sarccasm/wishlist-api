@@ -26,7 +26,7 @@ job=wishlist-migrate-$tag
 # kubectl create is atomic. If another invocation created the same job, wait on it.
 if ! kube -n wishlist get job "$job" >/dev/null 2>&1; then
   kube kustomize migration |
-    sed -e "s|image: ghcr.io/sarccasm/wishlist-api$|image: $api_image|" \
+    sed -e "s|image: ghcr.io/sarccasm/wishlist-api:sha-ab9f946$|image: $api_image|" \
       -e "s|name: wishlist-migrate$|name: $job|" |
     kube create -f - || kube -n wishlist get job "$job"
 fi
@@ -38,7 +38,10 @@ for ((attempt=0; attempt<100; attempt++)); do
   esac
   sleep 2
 done
-[[ "$result" == Complete ]]
+if [[ "$result" != Complete ]]; then
+  kube -n wishlist describe job "$job"
+  exit 1
+fi
 kube apply -k app
 kube -n wishlist rollout status deployment/api --timeout=180s
 kube -n wishlist rollout status deployment/ui --timeout=180s
