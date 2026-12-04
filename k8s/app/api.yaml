@@ -84,12 +84,12 @@
             },
             "resources": {
               "requests": {
-                "cpu": "100m",
-                "memory": "128Mi"
+                "cpu": "400m",
+                "memory": "96Mi"
               },
               "limits": {
                 "cpu": "1",
-                "memory": "384Mi"
+                "memory": "192Mi"
               }
             }
           }
