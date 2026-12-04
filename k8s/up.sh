@@ -31,7 +31,7 @@ if ! kube -n wishlist get job "$job" >/dev/null 2>&1; then
     kube create -f - || kube -n wishlist get job "$job"
 fi
 for ((attempt=0; attempt<100; attempt++)); do
-  result=$(kube -n wishlist get job "$job" -o 'jsonpath={range .status.conditions[?(@.status=="True")]}{.type}{end}')
+  result=$(kube -n wishlist get job "$job" -o 'go-template={{range .status.conditions}}{{if eq .status "True"}}{{if or (eq .type "Complete") (eq .type "Failed")}}{{.type}}{{end}}{{end}}{{end}}')
   case "$result" in
     Complete) break ;;
     Failed) kube -n wishlist logs "job/$job"; exit 1 ;;
